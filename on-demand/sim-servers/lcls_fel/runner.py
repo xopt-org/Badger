@@ -1,4 +1,7 @@
+import argparse
+import sys
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 from lcls_fel_model import load_model
@@ -6,6 +9,12 @@ from lume.model import LUMEModel
 from lume.variables import Variable
 from lume_pva.runner import PutMode, Runner
 from lume_torch.base import LUMETorchModel
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import lume_pva_workarounds
+from stand_ins import with_stand_ins
+
+lume_pva_workarounds.apply()
 
 
 class FELSurrogate(LUMEModel):
@@ -36,7 +45,15 @@ class FELSurrogate(LUMEModel):
 
 
 def main():
-    model = FELSurrogate()
+    parser = argparse.ArgumentParser(
+        description="Serve the LCLS FEL surrogate as EPICS PVs"
+    )
+    parser.add_argument(
+        "--stand-ins", help="YAML of extra PVs to serve (see stand_ins.py)"
+    )
+    args = parser.parse_args()
+
+    model = with_stand_ins(FELSurrogate(), args.stand_ins)
     # Ack puts only after the model has re-evaluated, so Badger's read of the
     # output right after caput(wait=True) sees the new value, not the stale one.
     # lume-pva defaults to PutMode.Immediate.

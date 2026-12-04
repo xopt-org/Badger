@@ -1,0 +1,27 @@
+# OTR2 emittance config for nc_inj_emit on fast_cu_hxr_s2e. Copy of Badger-Resources'
+# cu_hxr/.../emittance_measurement_configs/OTR2.yaml with max_scan_range clipped to
+# QE04's range in the injector surrogate, which rejects values outside it, and
+# the image threshold lowered because VA images are normalized to a max of 1.
+energy: 0.135e9 # beam energy in eV
+screen:
+  name: OTR2
+  area: DL1
+magnet:
+  name: QE04
+  area: DL1
+design_twiss:
+  beta_x: 1.113
+  beta_y: 1.113
+  alpha_x: -0.069
+  alpha_y: -0.07
+rmat_x:
+- [1.0, 2.26]
+- [0.0, 1.0]
+rmat_y:
+- [1.0, 2.26]
+- [0.0, 1.0]
+max_scan_range:
+- -7.5
+- -1.1
+image_processor:
+  threshold: 1.0e-3

@@ -47,6 +47,109 @@ docker compose up --build
 # Lobby at: http://localhost:6080/badger/
 ```
 
+## Run Locally Without a Container
+
+`run_local.sh` runs a virtual accelerator (VA) natively: it starts a sim server that
+serves a model as EPICS PVs, waits for a PV to come up, then launches Badger mini
+(`-g` for the full GUI) with templates for the chosen setup.
+
+- Badger gets its own config file (`~/badger-va/config.yaml`, regenerated each launch),
+  so your global Badger config is not touched. Runs, logs, PV archives, and the copied
+  templates go to `~/badger-va/` (`-H DIR` puts them elsewhere).
+- EPICS Channel Access is forced to localhost, so Badger cannot reach real machine PVs.
+- The sim server is stopped when Badger exits.
+
+### Environment setup
+
+One conda env runs all three setups below. Bmad, pytao, and PyTorch come from
+conda-forge (a pip torch wheel next to conda's OpenMP crashes on import); the rest is
+pip. Run from the repo root:
+
+```bash
+conda create -n badger-va -c conda-forge python=3.12 bmad pytao pytorch
+conda activate badger-va
+pip install -e .                                    # Badger
+pip install "virtual-accelerator[bmad,surrogate] @ git+https://github.com/slaclab/virtual-accelerator.git"
+pip install git+https://github.com/slaclab/LCLS_FEL_Surrogate.git
+pip install git+https://github.com/slaclab/lcls-tools.git git+https://github.com/slaclab/ml-tto.git
+pip install "lume-pva @ git+https://github.com/lume-science/lume-pva.git@v0.5.0" pcaspy "mpmath<=1.3"
+```
+
+lume-pva is pinned to `v0.5.0`: later `main` commits fail to serve virtual-accelerator's
+custom variable types. `lcls-tools` and `ml-tto` are only needed by the Badger-Resources
+environments.
+
+Plugins and lattice:
+
+```bash
+git clone -b main https://github.com/pluflou/Badger-Plugins.git ~/Badger-Plugins
+git clone https://github.com/slaclab/Badger-Resources.git ~/Badger-Resources
+git clone https://github.com/slaclab/lcls-lattice.git ~/lcls-lattice
+
+# PV archiving (setups 2 and 3) is in Badger-Resources PR #72 until it merges
+git -C ~/Badger-Resources fetch origin pull/72/head:pr-72
+git -C ~/Badger-Resources checkout pr-72
+```
+
+### Setups
+
+Pick one with `-e`. Each starts its sim server and copies its templates into Badger's
+template folder; in the GUI, load the template, then run.
+
+| `-e` | Environment | VA | Template |
+|---|---|---|---|
+| `fel` (default) | `lcls_fel_surrogate` (Badger-Plugins) | LCLS FEL surrogate | Badger-Plugins' FEL templates |
+| `cu_hxr_lcls` | `lcls` from `cu_hxr` (Badger-Resources), with PV archiving | LCLS FEL surrogate | `va_ltuh_quads_archive` |
+| `cu_hxr_nc_inj_emit` | `nc_inj_emit` from `cu_hxr` (Badger-Resources), automatic emittance with PV archiving | `fast_cu_hxr_s2e` (injector surrogate + Bmad), to OTR4 | `va_inj_emit_optimization` |
+
+```bash
+conda activate badger-va
+
+# 1. FEL surrogate env
+on-demand/run_local.sh -p ~/Badger-Plugins
+
+# 2. cu_hxr lcls env (archiving) on the FEL surrogate
+on-demand/run_local.sh -p ~/Badger-Resources/cu_hxr/plugins -e cu_hxr_lcls
+
+# 3. cu_hxr nc_inj_emit env (emittance, archiving) on fast_cu_hxr_s2e
+LCLS_LATTICE=~/lcls-lattice \
+    on-demand/run_local.sh -p ~/Badger-Resources/cu_hxr/plugins -e cu_hxr_nc_inj_emit
+```
+
+Setups 2 and 3 archive PV snapshots, which needs Badger-Resources PR #72. Setup 3 also
+runs on Badger-Resources `main`: the emittance measurement is the same, and the
+template's `archive_*` params are ignored.
+
+Setup 3 takes about 30 s per evaluation (an ML quad scan at OTR2). Run
+`on-demand/run_local.sh -h` for all options; `-s CMD`/`-w PV` run any other sim server,
+`-s none` uses one you started yourself, and arguments after `--` go to `badger`.
+
+### How the Badger-Resources setups are adapted to the VA
+
+These environments are written against the real machine, so each setup bridges the gaps
+on the sim side, without changing Badger or the environments:
+
+- **Stand-in PVs** (`sim-servers/stand-ins/*.yaml`, served by `stand_ins.py`): the
+  environments declare variables the models don't simulate (timing and L1 RF for `lcls`,
+  IN20 correctors for `nc_inj_emit`). Badger reads the bounds of every declared variable
+  when it loads the plugin, so these are served as inert PVs: writes are stored and
+  change nothing.
+- **Template params**: `cu_hxr_lcls` reads `GDET:FEE1:241:ENRC` (the surrogate's output)
+  as `pulse_intensity_pv` and skips magnet-settle checks; `cu_hxr_nc_inj_emit` skips
+  background images (the VA has no shutter) and uses `sim-servers/va/configs/OTR2.yaml`,
+  which clips the QE04 scan range to what the injector surrogate accepts and lowers the
+  image threshold (VA images are normalized to a max of 1).
+- **Archiving** records the routine's variables and objective PVs (`archive_extra_pvs`)
+  instead of the environment default `archive_beamline: cu_hxr`; the VA serves only a
+  small part of that area, and each snapshot would wait about 5 s on the missing PVs.
+- **lume-pva workaround** (`sim-servers/lume_pva_workarounds.py`): lume-pva drops the
+  control limits of torch variables, which the environments read as bounds. The runners
+  patch this at startup until it is fixed upstream.
+
+Known VA limitations: in `fast_cu_hxr_s2e` the OTR2 image's x/y axes are swapped
+relative to its `XRMS`/`YRMS` PVs, so `emittance_x` and `emittance_y` are likely swapped.
+Simulating past OTR4 (e.g. to `END`) makes startup take more than 10 minutes.
+
 ## Kubernetes Deployment
 
 Deployment is GitOps-driven via ArgoCD. The `badger-gui` Application is registered in the
@@ -217,9 +320,17 @@ on-demand/
 ├── setup_badger.py         # Pre-configures Badger for headless use
 ├── status_server.py        # HTTP endpoint reporting VNC client count
 ├── docker-compose.yml      # Local multi-session testing
-├── sim-servers/            # Simulated machines served as local EPICS PVs (one dir each)
-│   └── lcls_fel/
-│       └── runner.py       # LCLS FEL surrogate via lume-pva
+├── run_local.sh            # Runs a VA + Badger natively (see "Run Locally Without a Container")
+├── sim-servers/            # Simulated machines served as local EPICS PVs
+│   ├── lcls_fel/
+│   │   └── runner.py       # LCLS FEL surrogate via lume-pva
+│   ├── va/
+│   │   ├── runner.py       # Any virtual-accelerator registry model via lume-pva
+│   │   └── configs/        # VA versions of environment config files
+│   ├── stand-ins/          # Per-setup YAMLs of inert PVs the models don't simulate
+│   ├── stand_ins.py        # Serves those YAMLs alongside a model
+│   └── lume_pva_workarounds.py  # Startup patch for a lume-pva bug
+├── templates/              # Badger routine templates per run_local.sh setup
 ├── gateway/
 │   ├── Dockerfile          # nginx gateway image
 │   ├── nginx.conf          # K8s nginx config (uses pod DNS)
@@ -240,3 +351,5 @@ on-demand/
 2. Install its model package in the `Dockerfile`.
 3. Launch it in `start.sh` (and wait for one of its PVs, as done for the FEL).
 4. Add the matching environment and templates in Badger-Plugins.
+5. To run it locally, add a setup to the `case` block in `run_local.sh` (sim command,
+   PV to wait for) and any templates under `templates/<setup>/`.

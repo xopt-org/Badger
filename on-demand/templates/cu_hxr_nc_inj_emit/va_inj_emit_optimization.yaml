@@ -1,0 +1,40 @@
+name: va_inj_emit_optimization
+description: "VA: minimize OTR2 emittance on fast_cu_hxr_s2e with the gun solenoid
+  and skew quads (Badger-Resources dev/templates/nc_inj_emit_optimization.yaml)."
+environment:
+  name: nc_inj_emit
+  params:
+    emittance_config_fname: "@SIM_SERVERS@/va/configs/OTR2.yaml"  # VA scan range/threshold
+    measure_background: false  # the VA doesn't model the shutter
+    archive_enabled: true
+    archive_beamline: null  # most of the cu_hxr area isn't on the VA
+    archive_extra_pvs: SOLN:IN20:121:BCTRL QUAD:IN20:121:BCTRL QUAD:IN20:122:BCTRL QUAD:IN20:525:BCTRL OTRS:IN20:571:XRMS OTRS:IN20:571:YRMS
+generator:
+  name: expected_improvement
+  numerical_optimizer:
+    name: LBFGS
+    max_iter: 1000
+    max_time: 5.0
+  turbo_controller: null
+  max_travel_distances: null
+relative_to_current: false
+initial_point_actions:
+- type: add_curr
+- type: add_rand
+  config:
+    method: 0
+    n_points: 3
+    fraction: 0.1
+critical_constraint_names: []
+vocs:
+  constants: {}
+  constraints:
+    min_joint_bmag: [LESS_THAN, 3]
+  objectives:
+    emittance_mean: MINIMIZE
+  observables: []
+  variables:
+    SOLN:IN20:121:BCTRL: [0.46, 0.49]
+    QUAD:IN20:121:BCTRL: [-0.015, 0.015]
+    QUAD:IN20:122:BCTRL: [-0.015, 0.015]
+vrange_limit_options: {}
