@@ -72,10 +72,10 @@ pip install -e .                                    # Badger
 pip install "virtual-accelerator[bmad,surrogate] @ git+https://github.com/slaclab/virtual-accelerator.git"
 pip install git+https://github.com/slaclab/LCLS_FEL_Surrogate.git
 pip install git+https://github.com/slaclab/lcls-tools.git git+https://github.com/slaclab/ml-tto.git
-pip install "lume-pva @ git+https://github.com/lume-science/lume-pva.git@v0.5.0" pcaspy "mpmath<=1.3"
+pip install "lume-pva==0.5.0"
 ```
 
-lume-pva is pinned to `v0.5.0`: later `main` commits fail to serve virtual-accelerator's
+lume-pva is pinned to `0.5.0`: later `main` commits fail to serve virtual-accelerator's
 custom variable types. `lcls-tools` and `ml-tto` are only needed by the Badger-Resources
 environments.
 
