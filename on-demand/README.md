@@ -138,7 +138,9 @@ on the sim side, without changing Badger or the environments:
   as `pulse_intensity_pv` and skips magnet-settle checks; `cu_hxr_nc_inj_emit` skips
   background images (the VA has no shutter) and uses `sim-servers/va/configs/OTR2.yaml`,
   which clips the QE04 scan range to what the injector surrogate accepts and lowers the
-  image threshold (VA images are normalized to a max of 1).
+  image threshold (VA images are normalized to a max of 1). Its `min_joint_bmag`
+  constraint is `< 5` instead of the production `< 3`: the VA beam is mismatched at OTR2
+  (about 3.3–3.6 near nominal), and expected improvement stops if no point is feasible.
 - **Archiving** records the routine's variables and objective PVs (`archive_extra_pvs`)
   instead of the environment default `archive_beamline: cu_hxr`; the VA serves only a
   small part of that area, and each snapshot would wait about 5 s on the missing PVs.

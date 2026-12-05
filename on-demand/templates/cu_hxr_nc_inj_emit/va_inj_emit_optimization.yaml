@@ -29,7 +29,7 @@ critical_constraint_names: []
 vocs:
   constants: {}
   constraints:
-    min_joint_bmag: [LESS_THAN, 3]
+    min_joint_bmag: [LESS_THAN, 5]  # 3 on the real machine; the VA beam is mismatched at OTR2 (joint bmag ~3.3-3.6 near nominal)
   objectives:
     emittance_mean: MINIMIZE
   observables: []
