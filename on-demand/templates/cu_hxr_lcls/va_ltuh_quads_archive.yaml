@@ -1,0 +1,40 @@
+name: va_ltuh_quads_archive
+description: "VA: maximize FEL pulse intensity on the FEL surrogate with three LTUH
+  quads, archiving a PV snapshot per evaluation (Badger-Resources PR #72)."
+environment:
+  name: lcls
+  params:
+    pulse_intensity_pv: GDET:FEE1:241:ENRC  # the surrogate's output (scalar)
+    validate_variable_set: false  # the surrogate serves no STATCTRLSUB.T PVs
+    trim_delay: 0.0
+    archive_enabled: true
+    archive_beamline: null  # most of the cu_hxr area isn't on the VA
+    archive_extra_pvs: GDET:FEE1:241:ENRC QUAD:LTUH:440:BCTRL QUAD:LTUH:450:BCTRL QUAD:LTUH:460:BCTRL
+generator:
+  name: expected_improvement
+  numerical_optimizer:
+    name: LBFGS
+    max_iter: 1000
+    max_time: 5.0
+  turbo_controller: null
+  max_travel_distances: null
+relative_to_current: false
+initial_point_actions:
+- type: add_curr
+- type: add_rand
+  config:
+    method: 0
+    n_points: 3
+    fraction: 0.1
+critical_constraint_names: []
+vocs:
+  constants: {}
+  constraints: {}
+  objectives:
+    pulse_intensity_p50: MAXIMIZE
+  observables: []
+  variables:
+    QUAD:LTUH:440:BCTRL: [-2.6, -2.0]
+    QUAD:LTUH:450:BCTRL: [49.0, 50.2]
+    QUAD:LTUH:460:BCTRL: [-1.2, -0.6]
+vrange_limit_options: {}

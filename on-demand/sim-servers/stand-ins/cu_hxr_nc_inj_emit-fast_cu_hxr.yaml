@@ -1,0 +1,10 @@
+# Stand-ins for the cu_hxr `nc_inj_emit` env (Badger-Resources) on
+# fast_cu_hxr_s2e (va/runner.py). The injector surrogate doesn't model these
+# correctors: writes are stored and do not steer the beam.
+# Ranges are placeholders (kG-m), not machine limits.
+XCOR:IN20:121:BCTRL: [-0.01, 0.01]
+XCOR:IN20:221:BCTRL: [-0.01, 0.01]
+XCOR:IN20:311:BCTRL: [-0.01, 0.01]
+YCOR:IN20:122:BCTRL: [-0.01, 0.01]
+YCOR:IN20:222:BCTRL: [-0.01, 0.01]
+YCOR:IN20:312:BCTRL: [-0.01, 0.01]
