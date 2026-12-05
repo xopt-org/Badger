@@ -12,6 +12,6 @@ resources:
 # ArgoCD detects the git change and rolls the pods to the new SHA-tagged image.
 images:
 - name: ghcr.io/xopt-org/badger/badger-gateway
-  newTag: 3736ead33e287570dfce237b3ff4ca54cdf0f933
+  newTag: 71ae46fb809fd7057aaebb24a3844065cc29bd7a
 - name: ghcr.io/xopt-org/badger/badger-novnc
-  newTag: 3736ead33e287570dfce237b3ff4ca54cdf0f933
+  newTag: 71ae46fb809fd7057aaebb24a3844065cc29bd7a
